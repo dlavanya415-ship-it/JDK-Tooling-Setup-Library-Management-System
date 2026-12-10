@@ -1,0 +1,103 @@
+name: Library Management System CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  maven-build-and-verify:
+    name: Maven (JDK 21) — Test, Package & Smoke Verify
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Eclipse Temurin JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Run JUnit 5 test suite
+        run: mvn -B test
+
+      - name: Package runnable JAR
+        run: mvn -B package -DskipTests
+
+      - name: Smoke verify runnable JAR (demo batch + non-crashing CLI arg validation + Logback file)
+        run: |
+          rm -rf logs
+          java -jar target/library-management-system-1.0.0.jar --demo | tee demo-output.txt
+          grep -q "Library Catalog Non-Crashing Batch Demo" demo-output.txt
+          grep -q "\[VALIDATION ERROR\]" demo-output.txt
+          grep -q "\[CATALOG ERROR\]" demo-output.txt
+          grep -q "Catalog (2 title(s)):" demo-output.txt
+
+          java -jar target/library-management-system-1.0.0.jar --max-commands=999 | tee arg-error-output.txt
+          grep -q "\[ARGUMENT ERROR\]" arg-error-output.txt
+
+          test -f logs/library-app.log
+          grep -q "Completed batch demo sequence safely" logs/library-app.log
+          grep -q "Invalid command-line arguments" logs/library-app.log
+
+      - name: Upload JUnit 5 Surefire test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maven-surefire-reports
+          path: target/surefire-reports/
+
+      - name: Upload Maven runnable JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: library-management-system-maven-jar
+          path: target/library-management-system-1.0.0.jar
+
+  gradle-build-and-verify:
+    name: Gradle (JDK 21) — Test, Package & Smoke Verify
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Eclipse Temurin JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run JUnit 5 test suite
+        run: gradle test --no-daemon
+
+      - name: Build runnable JAR
+        run: gradle runnableJar --no-daemon
+
+      - name: Smoke verify Gradle runnable JAR
+        run: |
+          rm -rf logs
+          java -jar build/libs/library-management-system-1.0.0-all.jar --seed=false --cmd="ADD | 978-0-596-00920-5 | Head First Design Patterns | Eric Freeman | 2004 | 2" | tee gradle-cmd-output.txt
+          grep -q "\[OK\] Added:" gradle-cmd-output.txt
+          test -f logs/library-app.log
+          grep -q "Added book to catalog" logs/library-app.log
+
+      - name: Upload Gradle test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-test-reports
+          path: build/reports/tests/test/
+
+      - name: Upload Gradle runnable JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: library-management-system-gradle-jar
+          path: build/libs/library-management-system-1.0.0-all.jar

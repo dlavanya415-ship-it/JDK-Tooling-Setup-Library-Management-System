@@ -1,0 +1,8 @@
+{
+  "name": "Library Catalog JDK Tooling Workbench",
+  "description": "Level 5 JDK tooling setup for a Library Management System with Maven, SLF4J + Logback rolling logs, strict upfront validation, non-crashing error handling, and JUnit 5 tests.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

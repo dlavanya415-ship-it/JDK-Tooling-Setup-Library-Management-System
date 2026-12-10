@@ -1,0 +1,33 @@
+# Compiled class files and build outputs
+target/
+build/
+out/
+
+# IntelliJ IDEA artifacts
+.idea/
+*.iml
+*.ipr
+*.iws
+.idea_modules/
+
+# Eclipse / VS Code IDE artifacts
+.classpath
+.project
+.settings/
+.vscode/
+
+# Application and rolling logs
+logs/
+*.log
+*.log.*
+
+# OS and environment files
+.DS_Store
+Thumbs.db
+.env*
+!.env.example
+
+# Node / Vite frontend workspace artifacts
+node_modules/
+dist/
+coverage/
